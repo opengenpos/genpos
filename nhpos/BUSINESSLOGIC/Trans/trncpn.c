@@ -949,7 +949,7 @@ SHORT TrnStoCpnPLUSearch(ITEMCOUPONSEARCH  *pItemCpnSearch, ITEMSALES *pItemSale
 
     /* --- retrieve adjective no. of target PLU item --- */
     if ( pItemSales->uchAdjective && pItemSales->uchMinorClass != CLASS_ITEMORDERDEC ) {
-        uchTargetAdjNo = ( UCHAR )(( pItemSales->uchAdjective - 1 ) % 5 + 1 );
+        uchTargetAdjNo = RflAdjVariation( pItemSales->uchAdjective);
     } else {
         uchTargetAdjNo = 0;
     }
@@ -1040,7 +1040,7 @@ SHORT   TrnStoCpnDeptSearch( ITEMCOUPONSEARCH   *pItemCpnSearch,
 
     /* --- retrieve adjective no. of target department item --- */
     if ( pItemSales->uchAdjective && pItemSales->uchMinorClass != CLASS_ITEMORDERDEC ) {
-        uchTargetAdjNo = ( UCHAR )(( pItemSales->uchAdjective - 1 ) % 5 + 1 );
+        uchTargetAdjNo = RflAdjVariation( pItemSales->uchAdjective);
     } else {
         uchTargetAdjNo = 0;
     }
@@ -1114,7 +1114,7 @@ SHORT TrnStoCpnUPCSearch( ITEMCOUPONSEARCH  *pItemCpnSearch,
 
     /* --- retrieve adjective no. of target PLU item --- */
     if ( pItemSales->uchAdjective && pItemSales->uchMinorClass != CLASS_ITEMORDERDEC ) {
-        uchTargetAdjNo = ( UCHAR )(( pItemSales->uchAdjective - 1 ) % 5 + 1 );
+        uchTargetAdjNo = RflAdjVariation( pItemSales->uchAdjective );
     } else {
         uchTargetAdjNo = 0;
     }
@@ -1137,7 +1137,7 @@ SHORT TrnStoCpnUPCSearch( ITEMCOUPONSEARCH  *pItemCpnSearch,
 			if ( TrnStoIsCouponItem( pItemSales, ITM_COUPON_PLU_REC )) {
 				DCURRENCY    lUnitPrice;
 
-				_tcsncpy(pItemCpnSearch->aSalesItem[usCpnIndex].auchPLUNo, pItemSales->auchPLUNo, NUM_PLU_LEN);
+				AUCPLUNO(pItemCpnSearch->aSalesItem[usCpnIndex].auchPLUNo) = AUCPLUNO(pItemSales->auchPLUNo);
 				pItemCpnSearch->aSalesItem[usCpnIndex].uchAdjective = uchTargetAdjNo;
 				pItemCpnSearch->aSalesItem[usCpnIndex].usDeptNo = pItemSales->usDeptNo;
             
