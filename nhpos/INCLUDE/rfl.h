@@ -294,6 +294,12 @@ typedef struct {
     USHORT  usRegNo;       // register number from CLASS_PARASTOREGNO address SREG_NO_ADR
 } RflStoreRegNo;
 
+typedef struct {
+    UCHAR uchGroupNo;           // Adjective Group Number, zero if no group set, implies not adjective PLU however not definitive.
+    UCHAR ucImpldVariationNo;   // Implied Adjective Variation Number, zero if Compulsory
+    UCHAR uchAdjective;         // Adjective Number, undefined value if not adjective PLU.
+} RflAdjValue;
+
 #if     (defined(_WIN32_WCE) || defined(WIN32)) && _MSC_VER >= 800
 #pragma pack(pop)
 #else
@@ -358,8 +364,48 @@ int    RflDeptStatusToItemSalesStatusIfDeptCtl(UCHAR auchPluStatus[ITM_PLU_CONT_
 int    RflDeptDataToPluData(OPPLU_PARAENTRY* ParaPlu, CONST OPDEPT_PARAENTRY* ParaDept);
 int    RflPluStatusToItemSalesStatus(UCHAR auchPluStatus[ITM_PLU_CONT_OTHER], CONST UCHAR auchContOther[OP_PLU_CONT_OTHER]);
 int    RflDeptStatusToItemSalesStatus(UCHAR auchPluStatus[ITM_PLU_CONT_OTHER], CONST UCHAR auchControlCode[OP_DEPT_CONT_CODE_SIZE]);
-int    RflPluDataToItemSales(ITEMSALES* pItemSales, OPPLU_PARAENTRY* ParaPlu);
-int    RflDeptDataToItemSales(ITEMSALES* pItemSales, OPDEPT_PARAENTRY* ParaDept);
+int    RflPluDataToItemSales(ITEMSALES* pItemSales, CONST OPPLU_PARAENTRY* ParaPlu);
+int    RflDeptDataToItemSales(ITEMSALES* pItemSales, CONST OPDEPT_PARAENTRY* ParaDept);
+
+RflAdjValue RflAdjFromPluStatus(CONST UCHAR auchContOther[OP_PLU_CONT_OTHER]);  // can be used with ITEMSALES and OPPLU_PARAENTRY only.
+
+FORCE_INLINE RflAdjValue RflAdjFromDeptStatus(CONST UCHAR auchControlCode[OP_DEPT_CONT_CODE_SIZE])
+{
+    UCHAR auchContOther[OP_PLU_CONT_OTHER] = { 0, 0, 0, auchControlCode[3], 0 };
+    return RflAdjFromPluStatus(auchContOther);
+}
+
+FORCE_INLINE RflAdjValue RflAdjFromItemSalesStatus(CONST UCHAR auchPluStatus[ITM_PLU_CONT_OTHER])
+{
+    return RflAdjFromPluStatus(auchPluStatus);
+}
+
+FORCE_INLINE UCHAR RflAdjVariation(UCHAR uchAdj)
+{
+    // There are four groups of adjectives. Each group has five variations.
+    // For instance a soft drink group with small, medium, large, biggie, party variations
+    //
+    // The price in a PLU record is stored in an array that has an element for each Adjective Variation.
+    // If the PLU is a Preset PLU then the price for the Preset PLU is stored in the first
+    // array element where the price of the first Adjective Variation would also be stored.
+    //
+    // (UCHAR) ((pItemSales->uchAdjective - 1) % 5 + 1); /* adj. variation */
+    //   - MAX_ADJM_NO is max number of all Adjective Variations in all Adjective Groups
+    //   - ADJ_VAL_MAX is number of Adjective Variations per Adjective Group
+    return (uchAdj > 0 && uchAdj <= MAX_ADJM_NO) * ((uchAdj - 1) % ADJ_VAL_MAX + 1);
+}
+
+FORCE_INLINE UCHAR RflAdjGroup(UCHAR uchAdj)
+{
+    // There are four groups of adjectives. Each group has five variations.
+    // For instance a soft drink group with small, medium, large, biggie, party variations
+    //   - MAX_ADJM_NO is max number of all adjective variations in all adjective groups
+    //   - ADJ_VAL_MAX is number of adjective variations per adjective group
+    // (UCHAR)((pItemSales->uchAdjective - 1) / 5 + 1); /* adj. group */
+    return (uchAdj > 0 && uchAdj <= MAX_ADJM_NO) * ((uchAdj - 1) / ADJ_VAL_MAX + 1);
+}
+
+
 
 #if 0
 SPIFRSLT RflReadFileFH_Debug(ULONG ulOffset, VOID* pData, ULONG ulSize, PifFileHandle hsFileHandle, ULONG* pulActualBytesRead, CONST char* aszFilePath, int nLineNo);
@@ -420,7 +466,6 @@ RflStoreRegNo RflGetStoreRegisterNo(VOID);
 ULONG  RflCombineStoreRegisterNo(RflStoreRegNo StRegNoRcvBuff);
 UCHAR  RflGetMdcData(USHORT usAddr);
 int    RflIsSpecialPlu (CONST TCHAR *auchPLUNo, CONST TCHAR *auchMldSpecialPlu);
-TCHAR *RflCopyPlu (TCHAR *auchPluNoDest, CONST TCHAR *auchPluNoSrc);
 int    RflChkSpecialPluRange (CONST TCHAR *auchPLUNo, CONST TCHAR *auchMldSpecialPluLow, CONST TCHAR *auchMldSpecialPluHigh);
 int    RflChkIfNoDisplayRange (CONST TCHAR *auchPLUNo);
 int    RflChkIfDummyPlu(CONST TCHAR* auchPLUNo);
@@ -430,32 +475,6 @@ USHORT RflGetStorageTranRecordLen (CONST VOID *pTranRecData);           /* RflGe
 USHORT RflGetStorageItem(VOID *pDest, CONST VOID *pSource, SHORT sType);      /* convert from compressed to uncompressed. pDest usually ITEMDATASIZEUNION. RflGetIt.c */
 USHORT RflGetStorageItemRequire(UCHAR uchMajorClass, VOID *pDest, CONST VOID *pSource, SHORT sType);
 TCHAR *RflD13ToDecimalStr(D13DIGITS *, TCHAR *);
-
-FORCE_INLINE UCHAR RflAdjVariation(UCHAR uchAdj)
-{
-    // There are four groups of adjectives. Each group has five variations.
-    // For instance a soft drink group with small, medium, large, biggie, party variations
-    //
-    // The price in a PLU record is stored in an array that has an element for each Adjective Variation.
-    // If the PLU is a Preset PLU then the price for the Preset PLU is stored in the first
-    // array element where the price of the first Adjective Variation would also be stored.
-    //
-    // (UCHAR) ((pItemSales->uchAdjective - 1) % 5 + 1); /* adj. variation */
-    //   - MAX_ADJM_NO is max number of all Adjective Variations in all Adjective Groups
-    //   - ADJ_VAL_MAX is number of Adjective Variations per Adjective Group
-    return (uchAdj > 0 && uchAdj <= MAX_ADJM_NO) * ((uchAdj - 1) % ADJ_VAL_MAX + 1);
-}
-
-FORCE_INLINE UCHAR RflAdjGroup(UCHAR uchAdj)
-{
-    // There are four groups of adjectives. Each group has five variations.
-    // For instance a soft drink group with small, medium, large, biggie, party variations
-    //   - MAX_ADJM_NO is max number of all adjective variations in all adjective groups
-    //   - ADJ_VAL_MAX is number of adjective variations per adjective group
-    // (UCHAR)((pItemSales->uchAdjective - 1) / 5 + 1); /* adj. group */
-    return (uchAdj > 0 && uchAdj <= MAX_ADJM_NO) * ((uchAdj - 1) / ADJ_VAL_MAX + 1);
-}
-
 
 /* RflCalc.asm */
 #if defined(USE_2170_ORIGINAL)

@@ -127,11 +127,6 @@ int RflIsSpecialPlu (CONST TCHAR *auchPLUNo, CONST TCHAR *auchMldSpecialPlu)
 	return _tcsncmp(auchPLUNo, auchMldSpecialPlu, NUM_PLU_LEN);
 }
 
-TCHAR * RflCopyPlu (TCHAR *auchPluNoDest, CONST TCHAR *auchPluNoSrc)
-{
-	return _tcsncpy (auchPluNoDest, auchPluNoSrc, NUM_PLU_LEN);
-}
-
 /*
 *===========================================================================
 ** Format  : int  RflChkSpecialPluRange (TCHAR *auchPLUNo, TCHAR *auchMldSpecialPluLow, TCHAR *auchMldSpecialPluHigh);
@@ -947,7 +942,9 @@ int RflPluStatusToItemSalesStatus(UCHAR auchPluStatus[ITM_PLU_CONT_OTHER], CONST
 	auchPluStatus[4] = auchContOther[4];    /* bits for Adjective prohibitions in PLU and not in Dept. See PLU_PROHIBIT_VAL1, etc.
 	// auchPluStatus[5] -> copy of certain MDC control data
 	/* copy control code - remember ITEMSALES ControlCode.auchPluStatus[5] used for ItemSales status info */
+	// auchPluStatus[6] -> CRT No5 - No 8 see ItemSendKdsSetCRTNo()
 	memcpy(auchPluStatus + 6, auchContOther + OP_PLU_ITEM_SHARED_STATUS_LEN, OP_PLU_OPTIONS_STATUS_LEN);
+	// auchPluStatus[7] -> allow zero tender, gift card or e-payment
 
 	return 0;
 }
@@ -1001,7 +998,7 @@ int RflDeptDataToPluData(OPPLU_PARAENTRY *ParaPlu, CONST OPDEPT_PARAENTRY  *Para
 	// PLU is to be populated with Departmental data. Continue doing so.
 	ParaPlu->uchPrintPriority = ParaDept->uchPrintPriority;
 	ParaPlu->ContPlu.usBonusIndex = ParaDept->usBonusIndex;
-	ParaPlu->usTareInformation = ParaDept->usTareInformation;
+	ParaPlu->usTareInformation = ParaDept->usTareInformation;  // see also PLU_REQ_TARE mask
 
 	/*
 		set building report code, V1.0.04
@@ -1022,7 +1019,7 @@ int RflDeptDataToPluData(OPPLU_PARAENTRY *ParaPlu, CONST OPDEPT_PARAENTRY  *Para
 	return iRet;
 }
 
-int  RflPluDataToItemSales(ITEMSALES* pItemSales, OPPLU_PARAENTRY* ParaPlu)
+int  RflPluDataToItemSales(ITEMSALES* pItemSales, CONST OPPLU_PARAENTRY* ParaPlu)
 {
 	int iRet = 0;  // indicate we have changed the PLU data.
 
@@ -1055,7 +1052,7 @@ int  RflPluDataToItemSales(ITEMSALES* pItemSales, OPPLU_PARAENTRY* ParaPlu)
 	return iRet;
 }
 
-int  RflDeptDataToItemSales(ITEMSALES* pItemSales, OPDEPT_PARAENTRY* ParaDept)
+int  RflDeptDataToItemSales(ITEMSALES* pItemSales, CONST OPDEPT_PARAENTRY* ParaDept)
 {
 	int iRet = 0;  // indicate we have changed the PLU data.
 
@@ -1085,6 +1082,60 @@ int  RflDeptDataToItemSales(ITEMSALES* pItemSales, OPDEPT_PARAENTRY* ParaDept)
 //	pItemSales->uchPM = ParaDept->uchPriceMulWeight;
 
 	return iRet;
+}
+
+/*
+ * RflAdjFromPluStatus() create from the PLU Adjective settings
+ * the following values:
+ *   - uchGroupNo, the Adjective Group Number
+ *   - ucImpldVariationNo, the Implied Adjective Variation Number
+ *   - uchAdjective, the Adjective Number the combines both in a single value
+ * 
+ * This function can be used with two different structs because the layout of
+ * the first four status array elements are the same for ITEMSALES and a PLU
+ * record:
+ *   - ITEMSALES  ControlCode.auchPluStatus[]
+ *   - OPPLU_PARAENTRY   ContPlu.auchContOther[]
+ * 
+ * However you can use this function with an OPDEPT_PARAENTRY with the following:
+ *     RflAdjFromPluStatus((UCHAR [6]) {[3]=ParaDept->auchControlCode[3])
+ * 
+ * WARNING: This function can not be used with Department data
+ *          because Department data does not have the Implied Adjective
+ *          data in the same array entry as does ITEMSALES and
+ *          OPPLU_PARAENTRY.
+ * 
+ * NOTE: The Adjective Number and the Implied Adjective Variation returned
+ *       will be zero (0) if there is no Implied Adjective Variation set
+ *       in the PLU record. An Implied Adjective Variation of zero indicates
+ *       the Adjective key is Compulsory and required when ringing up the PLU.
+*/
+RflAdjValue RflAdjFromPluStatus(CONST UCHAR *auchPluStatus)
+{
+	RflAdjValue x = {
+		.uchGroupNo = 0,
+		.ucImpldVariationNo = (auchPluStatus[4] & PLU_IMP_ADJKEY_MASK),
+		.uchAdjective = 0
+	};
+
+	/*----- get assumed group number -----*/
+	switch (auchPluStatus[3] & PLU_USE_ADJG_MASK) {
+	case PLU_USE_ADJG4: x.uchGroupNo++;
+	case PLU_USE_ADJG3: x.uchGroupNo++;
+	case PLU_USE_ADJG2: x.uchGroupNo++;
+	case PLU_USE_ADJG1: x.uchGroupNo++;
+		break;
+	}
+
+	if (x.uchGroupNo) {
+		// If compulsory adjective then we return the start of the range
+		// for this group to allow the caller to just add the variation (range 1 thru 5).
+		x.uchAdjective = (x.uchGroupNo - 1) * ADJ_VAL_MAX;
+		// if not in range of 1 thru ADJ_VAL_MAX then add zero else add the Adjective Variation.
+		x.uchAdjective += (x.ucImpldVariationNo * (x.ucImpldVariationNo <= ADJ_VAL_MAX));
+	}
+
+	return x;
 }
 
 
