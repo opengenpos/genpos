@@ -939,7 +939,7 @@ int RflPluStatusToItemSalesStatus(UCHAR auchPluStatus[ITM_PLU_CONT_OTHER], CONST
 	auchPluStatus[1] = auchContOther[1];    /* Copy Bit Status 1, See PLU_AFFECT_TAX1 etc. */
 	auchPluStatus[2] = auchContOther[2];    /* Copy Bit Status 2, See PLU_SCALABLE etc. */
 	auchPluStatus[3] = auchContOther[3];    /* Copy Bit Status 3, See PLU_NOT_BONUS etc. */
-	auchPluStatus[4] = auchContOther[4];    /* bits for Adjective prohibitions in PLU and not in Dept. See PLU_PROHIBIT_VAL1, etc.
+	auchPluStatus[4] = auchContOther[4];    /* bits for Adjective prohibitions in PLU and not in Dept. See PLU_PROHIBIT_VAL1, etc. */
 	// auchPluStatus[5] -> copy of certain MDC control data
 	/* copy control code - remember ITEMSALES ControlCode.auchPluStatus[5] used for ItemSales status info */
 	// auchPluStatus[6] -> CRT No5 - No 8 see ItemSendKdsSetCRTNo()

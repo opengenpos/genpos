@@ -59,7 +59,7 @@
 			V A R I A B L E    D E C L A R A T I O N
 =========================================================================
 **/
-USHORT usHaloStatus;
+static USHORT usHaloStatus = 0;
 
 DCURRENCY  RflLLabs (DCURRENCY  lValue)
 {
@@ -178,7 +178,11 @@ SHORT  RflHALO(DCURRENCY lAmount, CHAR chHALO)
 ;
 ;============================================================================
 fh**/
-VOID  RflSetHALOStatus(USHORT status)
+USHORT  RflSetHALOStatus(USHORT status)
 {
+	USHORT  usHaloStatusSave = usHaloStatus;
+
 	usHaloStatus = status;
+
+	return usHaloStatusSave;
 }

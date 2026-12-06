@@ -425,7 +425,7 @@ DCURRENCY  RflLLabs (DCURRENCY llValue);        // replacement for labs() for us
 
 SHORT  RflHALO(DCURRENCY lAmount, CHAR chHALO); /* HALO check :RflHALO.c */
 SHORT  RflHALO_OverRide(DCURRENCY *plAmount, CHAR chHALO, USHORT usMdc, UCHAR uchField);
-VOID   RflSetHALOStatus(USHORT status);		/*SR 143 HALO Override Key cwunn :RflHALO.c */
+USHORT RflSetHALOStatus(USHORT status);		/*SR 143 HALO Override Key cwunn :RflHALO.c */
 SHORT  RflTax1(DCURRENCY *plTax, DCURRENCY lAmount, USHORT usType);                   /* Calc. Tax with systemram taxtable :RflTax.c */
 SHORT  RflTax2(DCURRENCY *plTax, DCURRENCY lAmount, USHORT usType, VOID *pTaxTable);  /* Calc. Tax with specified taxtable :RflTax.c */
 
