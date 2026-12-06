@@ -265,6 +265,8 @@ extern "C"{
 //--------------------------------------------
 //		General system wide database constants that are defined here.
 //		These contants are used in a wide variety of places when defining structs
+#define  STD_STD_MNEMONIC_LEN   20      // length of most mnemonics: PLU name, Tender/Total name, Transaction, Lead thru, Cashier Name, etc.
+
 #define  STD_PLU_MNEMONIC_LEN   20      // Number of characters in a PLU mnemonic, PLU_MNEMONIC_LEN
 #define  STD_PLU_NUMBER_LEN		14		// Number of characters in a PLU number  PLU_NUMBER_LEN
 #define  STD_NO_BONUS_TTL		100		// Number of Bonus Totals JHHJ 8->100
@@ -912,6 +914,23 @@ extern UCHAR CONST  auchOLD_FILE_READ_WRITE_SAVTTL[];
 #else
 #pragma pack(1)
 #endif
+
+// Following are implemented to reduce the number of string copies and replace with
+// a straightforward bytewise copy for common types of character strings.
+
+// Most mnemonic array variables are sized to include the standard number of mnemonic characters
+// with an additional element for the trailing end of string terminator while the various record
+// types do not include an additional element for an end of string terminator.
+// 
+// The following are designed to be used as follows:
+//  AucStdMnemonicVar temp = {0};    // create a variable for a zero terminated mnemonic.
+//     ...
+//  AUCSTDMNEMONIC(temp) = AUCSTDMNEMONIC(plu.auchPluName);
+//
+typedef WCHAR AucStdMnemonic[STD_STD_MNEMONIC_LEN];              // use this for standard mnemonic struct records
+typedef WCHAR AucStdMnemonicVar[STD_STD_MNEMONIC_LEN + 1];       // use this for standard mnemonic function arguments or local variables.
+typedef struct { AucStdMnemonic aucMnemonic; } AucStdMnemonicObj;  // use this for mnemonic assignment *(AucPluNumber *)x.aucPluNumber
+#define AUCSTDMNEMONIC(x)  *(AucStdMnemonicObj *)(x)    // use like AUCSTDMNEMONIC(plu.auchPluName) = AUCSTDMNEMONIC(x->auchPluName);
 
 typedef WCHAR AucPluNo[STD_PLU_NUMBER_LEN];              // use this for PLU number function arguments
 typedef struct { AucPluNo aucPluNumber; } AucPluNumber;  // use this for PLU number assignment *(AucPluNumber *)x.aucPluNumber
