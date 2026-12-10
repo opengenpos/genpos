@@ -70,6 +70,7 @@
       <ObjectFileName>.\Device7158Printer\Release\</ObjectFileName>
       <ProgramDataBaseFileName>.\Device7158Printer\Release\</ProgramDataBaseFileName>
       <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <UseStandardPreprocessor>true</UseStandardPreprocessor>
     </ClCompile>
     <Midl>
       <SuppressStartupBanner>true</SuppressStartupBanner>
@@ -119,6 +120,7 @@
       <AdditionalOptions> /D </AdditionalOptions>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
       <LanguageStandard_C>stdc17</LanguageStandard_C>
+      <UseStandardPreprocessor>true</UseStandardPreprocessor>
     </ClCompile>
     <Midl>
       <SuppressStartupBanner>true</SuppressStartupBanner>
