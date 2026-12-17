@@ -67,6 +67,13 @@
 *****************************************************************************
 hhhh*/
 
+#if defined(POSSIBLE_DEAD_CODE)
+
+// The following was needed with using  the pif.dll
+// however it is no longer used or needed. The only
+// source file including this was rflform.c and that
+// has been removed.
+//    Richard Chambers, Dec-17-2026
 
 /******************
  *  Define Macro  *
@@ -378,7 +385,7 @@ typedef VOID   (PIFENTRY *PIFVIOLOADCG)(UCHAR FAR *puchFonts, UCHAR uchBytes);
  *********************************************/
 extern PIFDEF CONST FAR * NEAR papPifFTable;/* pointer to the Function */
                                             /* Pointers Table          */
-
+#endif
 
 /**********************
  *  End of PIFTABLE.H *

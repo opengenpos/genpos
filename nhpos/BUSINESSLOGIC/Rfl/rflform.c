@@ -59,9 +59,6 @@
 #include <stdlib.h>
 #include "ecr.h"
 #include "pif.h"
-#ifdef  SYSUTIL
-#include "piftable.h"
-#endif
 #include "log.h"
 #include "rfl.h"
 #include "rflform.h"
